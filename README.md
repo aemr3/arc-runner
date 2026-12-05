@@ -6,6 +6,7 @@ Custom GitHub Actions Runner Controller image published as `ghcr.io/aemr3/arc-ru
 
 - Git and curl
 - GCC, binutils, and Make from `build-essential`
+- Clang and the mold linker, for faster Rust linking (`-C link-arg=-fuse-ld=mold` with `clang` as the linker)
 - Rust 1.100.0 with Cargo, rustfmt, and Clippy, available to the `runner` user
 
 ## Image updates
