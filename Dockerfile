@@ -4,7 +4,7 @@ FROM ${RUNNER_BASE}
 USER root
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-  build-essential git curl \
+  build-essential clang git curl mold \
   && rm -rf /var/lib/apt/lists/*
 
 USER runner
