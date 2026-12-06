@@ -12,10 +12,11 @@ RUN install -m 0755 -d /etc/apt/keyrings \
     > /etc/apt/sources.list.d/github-cli.list \
   && apt-get update \
   && apt-get install -y --no-install-recommends \
-    build-essential clang git curl gh mold \
+    build-essential clang git curl gh mold rsync \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/* \
-  && gh --version
+  && gh --version \
+  && rsync --version
 
 USER runner
 
