@@ -51,3 +51,26 @@ RUN arch="$(uname -m)" \
   && chmod 0755 /home/runner/.cargo/bin/sccache \
   && rm /tmp/sccache.tar.gz \
   && sccache --version
+
+USER root
+
+ARG JUST_VERSION=1.59.0
+ARG JUST_SHA256_X86_64=409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e
+ARG JUST_SHA256_AARCH64=23871b1702bfd550fb5f901778fd4290ecf2ee034a45a889fbe96d89b188086d
+RUN arch="$(uname -m)" \
+  && case "$arch" in \
+    x86_64) target=x86_64-unknown-linux-musl; sha256="${JUST_SHA256_X86_64}" ;; \
+    aarch64) target=aarch64-unknown-linux-musl; sha256="${JUST_SHA256_AARCH64}" ;; \
+    *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+  esac \
+  && curl --proto '=https' --tlsv1.2 -fsSL --retry 3 \
+    "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-${target}.tar.gz" \
+    -o /tmp/just.tar.gz \
+  && echo "${sha256}  /tmp/just.tar.gz" | sha256sum -c - \
+  && tar --no-same-owner -xzf /tmp/just.tar.gz -C /usr/local/bin just \
+  && chmod 0755 /usr/local/bin/just \
+  && rm /tmp/just.tar.gz
+
+USER runner
+
+RUN just --version
