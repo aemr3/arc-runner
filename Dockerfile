@@ -12,18 +12,23 @@ RUN install -m 0755 -d /etc/apt/keyrings \
     > /etc/apt/sources.list.d/github-cli.list \
   && apt-get update \
   && apt-get install -y --no-install-recommends \
-    build-essential clang git curl gh mold rsync \
+    build-essential clang git curl gh mold rsync zstd \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/* \
   && gh --version \
-  && rsync --version
+  && rsync --version \
+  && zstd --version
+
+RUN install -d -o runner -g runner -m 0700 /opt/forge
 
 USER runner
 
-ENV PATH="/home/runner/.cargo/bin:${PATH}"
+ENV FORGE_HOME="/opt/forge" \
+    FORGE_NO_LLD="1" \
+    PATH="/opt/forge/bin:/home/runner/.cargo/bin:${PATH}"
 RUN curl --proto '=https' --tlsv1.2 -fsSL --retry 3 https://sh.rustup.rs -o /tmp/rustup-init.sh \
   && sh /tmp/rustup-init.sh -y --no-modify-path --profile minimal \
-    --default-toolchain 1.100.0 --component rustfmt,clippy \
+    --default-toolchain 1.100.1 --component rustfmt,clippy \
   && rm /tmp/rustup-init.sh \
   && cargo --version && cargo fmt --version && cargo clippy --version
 
@@ -74,3 +79,23 @@ RUN arch="$(uname -m)" \
 USER runner
 
 RUN just --version
+
+ARG TARGETARCH
+ARG FORGE_VERSION=0.2.3
+ARG FORGE_SHA256_X86_64=6939a0acb84feeb51ce298de09a2f07b8b926da27bd9021d62ca0ac027f6b432
+ARG FORGE_SHA256_AARCH64=4d71e975668f456607d8bfdfdc415598e4633df59abc3fd3dbc0e37a62ea125a
+RUN case "${TARGETARCH}" in \
+    amd64) target=x86_64-unknown-linux-gnu; sha256="${FORGE_SHA256_X86_64}" ;; \
+    arm64) target=aarch64-unknown-linux-gnu; sha256="${FORGE_SHA256_AARCH64}" ;; \
+    *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+  esac \
+  && curl --proto '=https' --tlsv1.2 -fsSL --retry 3 \
+    "https://github.com/0xtlt/forge/releases/download/v${FORGE_VERSION}/forge-v${FORGE_VERSION}-${target}.tar.gz" \
+    -o /tmp/forge.tar.gz \
+  && echo "${sha256}  /tmp/forge.tar.gz" | sha256sum -c - \
+  && mkdir -p /tmp/forge-release \
+  && tar -xzf /tmp/forge.tar.gz -C /tmp/forge-release \
+  && /tmp/forge-release/bin/forge setup --no-download --backend /tmp/forge-release/backend/librustc_codegen_forge.so \
+  && rm -rf /tmp/forge-release /tmp/forge.tar.gz \
+  && forge --version \
+  && forge doctor
