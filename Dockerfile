@@ -24,7 +24,6 @@ RUN install -d -o runner -g runner -m 0700 /opt/forge
 USER runner
 
 ENV FORGE_HOME="/opt/forge" \
-    FORGE_NO_LLD="1" \
     PATH="/opt/forge/bin:/home/runner/.cargo/bin:${PATH}"
 RUN curl --proto '=https' --tlsv1.2 -fsSL --retry 3 https://sh.rustup.rs -o /tmp/rustup-init.sh \
   && sh /tmp/rustup-init.sh -y --no-modify-path --profile minimal \
