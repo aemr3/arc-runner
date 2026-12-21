@@ -98,3 +98,26 @@ RUN case "${TARGETARCH}" in \
   && rm -rf /tmp/forge-release /tmp/forge.tar.gz \
   && forge --version \
   && forge doctor
+
+USER root
+
+ARG DOCKER_COMPOSE_VERSION=5.8.1
+ARG DOCKER_COMPOSE_SHA256_X86_64=cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359
+ARG DOCKER_COMPOSE_SHA256_AARCH64=e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce
+RUN arch="$(uname -m)" \
+  && case "$arch" in \
+    x86_64) sha256="${DOCKER_COMPOSE_SHA256_X86_64}" ;; \
+    aarch64) sha256="${DOCKER_COMPOSE_SHA256_AARCH64}" ;; \
+    *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+  esac \
+  && install -d -m 0755 /usr/local/lib/docker/cli-plugins \
+  && curl --proto '=https' --tlsv1.2 -fsSL --retry 3 \
+    "https://github.com/docker/compose/releases/download/v${DOCKER_COMPOSE_VERSION}/docker-compose-linux-${arch}" \
+    -o /tmp/docker-compose \
+  && echo "${sha256}  /tmp/docker-compose" | sha256sum -c - \
+  && install -m 0755 /tmp/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose \
+  && rm /tmp/docker-compose
+
+USER runner
+
+RUN docker compose version
