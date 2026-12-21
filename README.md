@@ -11,6 +11,7 @@ Custom GitHub Actions Runner Controller image published as `ghcr.io/aemr3/arc-ru
 - Rust 1.100.1 with Cargo, rustfmt, and Clippy, available to the `runner` user
 - Forge v0.2.3 (`FORGE_HOME=/opt/forge`)
 - cargo-nextest 0.9.152 (`cargo nextest run`)
+- Docker Compose v5.8.1 (`docker compose`)
 
 ## Image updates
 
