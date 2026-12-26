@@ -12,6 +12,8 @@ Custom GitHub Actions Runner Controller image published as `ghcr.io/aemr3/arc-ru
 - Forge v0.2.3 (`FORGE_HOME=/opt/forge`)
 - cargo-nextest 0.9.152 (`cargo nextest run`)
 - Docker Compose v5.8.1 (`docker compose`)
+- Go 1.27.5 (`/usr/local/go`)
+- golangci-lint v2.16.0
 
 ## Image updates
 

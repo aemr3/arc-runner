@@ -118,6 +118,42 @@ RUN arch="$(uname -m)" \
   && install -m 0755 /tmp/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose \
   && rm /tmp/docker-compose
 
+ARG GO_VERSION=1.27.5
+ARG GO_SHA256_X86_64=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+ARG GO_SHA256_AARCH64=6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
+RUN arch="$(uname -m)" \
+  && case "$arch" in \
+    x86_64) target=linux-amd64; sha256="${GO_SHA256_X86_64}" ;; \
+    aarch64) target=linux-arm64; sha256="${GO_SHA256_AARCH64}" ;; \
+    *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+  esac \
+  && curl --proto '=https' --tlsv1.2 -fsSL --retry 3 \
+    "https://go.dev/dl/go${GO_VERSION}.${target}.tar.gz" \
+    -o /tmp/go.tar.gz \
+  && echo "${sha256}  /tmp/go.tar.gz" | sha256sum -c - \
+  && tar --no-same-owner -xzf /tmp/go.tar.gz -C /usr/local go \
+  && rm /tmp/go.tar.gz
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+ARG GOLANGCI_LINT_VERSION=2.16.0
+ARG GOLANGCI_LINT_SHA256_X86_64=9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758
+ARG GOLANGCI_LINT_SHA256_AARCH64=528fd13315d32c624407cbd1f8e0193cbb469c3911ff5c998fbc5a40091e1066
+RUN arch="$(uname -m)" \
+  && case "$arch" in \
+    x86_64) target=linux-amd64; sha256="${GOLANGCI_LINT_SHA256_X86_64}" ;; \
+    aarch64) target=linux-arm64; sha256="${GOLANGCI_LINT_SHA256_AARCH64}" ;; \
+    *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+  esac \
+  && curl --proto '=https' --tlsv1.2 -fsSL --retry 3 \
+    "https://github.com/golangci/golangci-lint/releases/download/v${GOLANGCI_LINT_VERSION}/golangci-lint-${GOLANGCI_LINT_VERSION}-${target}.tar.gz" \
+    -o /tmp/golangci-lint.tar.gz \
+  && echo "${sha256}  /tmp/golangci-lint.tar.gz" | sha256sum -c - \
+  && tar --no-same-owner -xzf /tmp/golangci-lint.tar.gz -C /usr/local/bin --strip-components=1 "golangci-lint-${GOLANGCI_LINT_VERSION}-${target}/golangci-lint" \
+  && chmod 0755 /usr/local/bin/golangci-lint \
+  && rm /tmp/golangci-lint.tar.gz
+
 USER runner
 
 RUN docker compose version
+
+RUN go version && golangci-lint --version
